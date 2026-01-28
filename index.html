@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marcador Broadcast - AUTO START</title>
+    
+    <!-- Fuentes Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Teko:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- ESTÉTICA GLOBAL --- */
+        :root {
+            --gold-gradient: linear-gradient(180deg, #F3E5BE 0%, #D4AF37 40%, #B8860B 100%);
+            --gold-bright: linear-gradient(to bottom, #fff 0%, #ffd700 50%, #b8860b 100%);
+            --gold-border: #D4AF37;
+            --marble-dark: #0a0a0a;
+            --marble-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; font-family: 'Montserrat', sans-serif; background: transparent; }
+
+        .text-gold {
+            background: var(--gold-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .view-container { display: none; width: 100%; height: 100%; }
+
+        /* =========================================
+           VISTA 1: BROADCAST (VISTA POR DEFECTO)
+           ========================================= */
+        #view-broadcast {
+            /* IMPORTANTE: Flex por defecto para que PRISM lo vea de inmediato */
+            display: flex; 
+            align-items: flex-end; justify-content: center; padding-bottom: 40px;
+        }
+        
+        .broadcast-wrapper {
+            display: flex; flex-direction: column; align-items: center;
+            position: relative; width: 900px;
+            transform-origin: bottom center;
+        }
+
+        .bc-top-bar {
+            width: 98%; background: #000; border: 1px solid var(--gold-border); border-bottom: none;
+            border-radius: 8px 8px 0 0; text-align: center; padding: 5px 0; margin-bottom: -1px; z-index: 5;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.8);
+        }
+        .bc-league-title {
+            font-family: 'Teko'; font-size: 1.8rem; letter-spacing: 2px; text-transform: uppercase; margin: 0; line-height: 1;
+            background: var(--gold-bright); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 2px black);
+        }
+
+        .bc-body {
+            width: 100%; height: 110px; background-color: var(--marble-dark); background-image: var(--marble-texture);
+            display: flex; align-items: center; justify-content: space-between;
+            border: 2px solid var(--gold-border); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9), inset 0 0 50px rgba(0,0,0,0.8); position: relative; z-index: 10;
+        }
+
+        .bc-panel { flex: 1; display: flex; align-items: center; height: 100%; padding: 0 15px; justify-content: space-between; }
+        .bc-panel-left { flex-direction: row; } 
+        .bc-panel-right { flex-direction: row; } 
+
+        .bc-logo-box {
+            width: 85px; height: 85px; border-radius: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent);
+            border: 1px solid rgba(212, 175, 55, 0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+        .bc-logo-img { max-width: 90%; max-height: 90%; object-fit: contain; }
+
+        .bc-info { display: flex; flex-direction: column; justify-content: center; min-width: 200px; }
+        .bc-panel-left .bc-info { align-items: flex-end; text-align: right; margin-right: 10px; }
+        .bc-panel-right .bc-info { align-items: flex-start; text-align: left; margin-left: 10px; }
+
+        .bc-team-name {
+            font-size: 1.4rem; color: white; text-transform: uppercase; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+            background: var(--gold-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: -5px; filter: drop-shadow(0 2px 2px black);
+        }
+
+        .bc-score-row { display: flex; align-items: baseline; gap: 10px; }
+        .bc-score {
+            font-family: 'Teko'; font-size: 4.8rem; line-height: 0.9; color: white; background: var(--gold-bright); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; text-shadow: 0 5px 10px rgba(0,0,0,0.8);
+        }
+        
+        .bc-fouls-row { display: flex; align-items: center; gap: 5px; margin-top: -5px; }
+        .bc-fouls { font-family: 'Teko'; font-size: 1.1rem; color: #888; letter-spacing: 1px; cursor: pointer; }
+        .bc-fouls span { color: #d4af37; }
+
+        .bc-center {
+            width: 130px; height: 80%; border-left: 1px solid rgba(212, 175, 55, 0.3); border-right: 1px solid rgba(212, 175, 55, 0.3);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.3);
+        }
+        .bc-vs { font-family: 'Teko'; color: #666; font-size: 1.2rem; line-height: 1; }
+        .bc-timer { font-family: 'Teko'; color: white; font-size: 2rem; line-height: 1; text-shadow: 0 0 5px red; margin: 3px 0; cursor: pointer;}
+        .bc-period { font-size: 0.7rem; color: #daa520; text-transform: uppercase; text-align: center; cursor: pointer;}
+        .bc-period span { font-family: 'Teko'; font-size: 1.3rem; display: block; line-height: 0.9; color: white; }
+
+        .btn-mini { width: 18px; height: 18px; background: rgba(255,0,0,0.2); border: 1px solid #555; color: #aaa; font-size: 10px; display: inline-flex; justify-content: center; align-items: center; cursor: pointer; border-radius: 3px; }
+        .btn-mini:hover { background: #900; color: white; border-color: red;}
+        .settings-cog { position: absolute; top: 10px; right: 10px; color: #d4af37; opacity: 0.3; cursor: pointer; z-index: 100; font-size: 1.2rem; }
+        .settings-cog:hover { opacity: 1; }
+
+        /* =========================================
+           VISTA 2: ESTADIO (JUMBOTRON STYLE)
+           ========================================= */
+        #view-stadium {
+            background: radial-gradient(circle at center, #1a1a1a 0%, #000000 100%);
+            display: none; width: 100vw; height: 100vh;
+            align-items: center; justify-content: center;
+        }
+
+        .jumbotron {
+            width: 94vw; height: 90vh;
+            background: #080808; border: 0.4vh solid #b8860b; border-radius: 2vh;
+            display: grid; grid-template-rows: 15fr 85fr;
+            box-shadow: 0 0 50px rgba(184, 134, 11, 0.2), inset 0 0 100px rgba(0,0,0,0.9);
+            position: relative; overflow: hidden;
+        }
+        .jumbotron::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 1.5vh; box-shadow: inset 0 0 30px rgba(212, 175, 55, 0.4); pointer-events: none; }
+
+        .jb-header { background: linear-gradient(180deg, #111, #000); border-bottom: 0.3vh solid #444; display: flex; align-items: center; justify-content: center; position: relative; }
+        .jb-title { font-family: 'Teko'; font-size: 8vh; letter-spacing: 0.5vw; background: var(--gold-bright); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; margin: 0; filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.5)); }
+
+        .jb-body { display: grid; grid-template-columns: 1fr 0.8fr 1fr; padding: 2vh; }
+        .jb-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; position: relative; padding-top: 2vh; }
+
+        .jb-team-card { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent); border-radius: 2vh; border: 1px solid rgba(255,255,255,0.1); padding: 2vh; }
+        .jb-logo-area { height: 25vh; width: 25vh; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 2vh rgba(0,0,0,0.8)); margin-bottom: 1vh; }
+        .jb-logo-area img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .jb-name { font-size: 5vh; color: #fff; text-transform: uppercase; font-weight: 900; text-align: center; margin-bottom: 1vh; line-height: 1; text-shadow: 0 4px 10px rgba(0,0,0,0.8); }
+
+        .jb-score-box { background: #000; border: 0.3vh solid #333; border-radius: 2vh; padding: 0 4vh; margin-bottom: 2vh; box-shadow: inset 0 0 30px rgba(212, 175, 55, 0.1); position: relative; }
+        .jb-score { font-family: 'Teko'; font-size: 20vh; line-height: 0.9; color: #ffd700; text-shadow: 0 0 30px rgba(255, 215, 0, 0.4); cursor: pointer; }
+        
+        .jb-minus { position: absolute; top: 1vh; right: 1vh; width: 4vh; height: 4vh; background: rgba(50,0,0,0.5); border: 1px solid #555; color: #aaa; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3vh; cursor: pointer; opacity: 0; transition: opacity 0.3s; }
+        .jb-score-box:hover .jb-minus, .jb-fouls-box:hover .jb-minus { opacity: 1; }
+
+        .jb-fouls-box { font-family: 'Teko'; font-size: 4vh; color: #888; text-transform: uppercase; background: rgba(0,0,0,0.5); padding: 1vh 2vh; border-radius: 1vh; position: relative; cursor: pointer; }
+        .jb-fouls-val { color: #fff; font-size: 5vh; margin-left: 1vh; }
+
+        .jb-center { justify-content: flex-start; padding-top: 5vh; }
+        .jb-timer-frame { background: #000; border: 0.5vh solid #444; border-radius: 2vh; padding: 2vh 4vh; margin-bottom: 4vh; text-align: center; box-shadow: 0 0 30px rgba(255,0,0,0.1); cursor: pointer; }
+        .jb-timer { font-family: 'Teko'; font-size: 16vh; line-height: 0.85; color: #ff3333; text-shadow: 0 0 40px rgba(255, 0, 0, 0.6); }
+        .jb-period-frame { border-top: 2px solid #333; border-bottom: 2px solid #333; width: 80%; padding: 2vh 0; text-align: center; cursor: pointer; }
+        .jb-period-lbl { font-size: 3vh; color: #666; letter-spacing: 0.5vw; }
+        .jb-period-val { font-family: 'Teko'; font-size: 10vh; color: #d4af37; line-height: 1; }
+        .jb-vs { font-family: 'Teko'; font-size: 6vh; color: #444; margin-top: 2vh; opacity: 0.5; }
+
+        /* --- ADMIN PANEL --- */
+        .admin-modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 380px; background-color: #111; background-image: var(--marble-texture);
+            border: 2px solid var(--gold-border); padding: 25px; z-index: 10000;
+            border-radius: 15px; box-shadow: 0 0 50px rgba(0,0,0,0.9); color: white;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .admin-label { display: block; font-family: 'Teko'; color: #d4af37; font-size: 1.2rem; margin-bottom: 5px; }
+        .admin-input { width: 100%; padding: 10px; margin-bottom: 10px; background: #000; border: 1px solid #444; color: white; border-radius: 5px; }
+        .admin-slider-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.8rem; color:#aaa; }
+        input[type=range] { flex: 1; margin: 0 10px; accent-color: var(--gold-border); }
+        .btn-save { width: 100%; padding: 15px; background: var(--gold-gradient); border: none; font-weight: 900; cursor: pointer; margin-top: 10px; border-radius: 8px; }
+        .btn-switch { width: 100%; padding: 15px; background: #222; border: 1px solid var(--gold-border); color: #d4af37; font-weight: 900; cursor: pointer; margin-top: 10px; border-radius: 8px; font-family:'Teko'; font-size: 1.2rem;}
+        .btn-switch:hover { background: #333; }
+        
+        #connection-status { position: fixed; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: red; z-index: 9999; }
+    </style>
+</head>
+<body>
+    
+    <div id="connection-status" title="Status"></div>
+
+    <!-- NOTA: Ya no existe el menú inicial visible. Arranca en Broadcast -->
+
+    <!-- VISTA BROADCAST (DEFAULT) -->
+    <div id="view-broadcast" class="view-container">
+        
+        <!-- WRAPPER PARA ZOOM -->
+        <div class="broadcast-wrapper" id="broadcast-widget">
+            <div class="bc-top-bar">
+                <h1 class="bc-league-title">LIGA DE BÁSQUETBOL PIEDRAS NEGRAS</h1>
+            </div>
+            
+            <div class="bc-body">
+                <div class="settings-cog" onclick="toggleAdmin()">⚙️</div>
+                
+                <!-- LOCAL -->
+                <div class="bc-panel bc-panel-left">
+                    <div class="bc-logo-box"><img src="" class="bc-logo-img" id="bc-img-home"></div>
+                    <div class="bc-info">
+                        <div class="bc-team-name" id="bc-name-home">LOCAL</div>
+                        <div class="bc-score-row">
+                            <span class="bc-score" id="bc-score-home" onclick="window.modScore('home', 1)">0</span>
+                            <span class="btn-mini" onclick="window.modScore('home', -1)">-</span>
+                        </div>
+                        <div class="bc-fouls-row">
+                            <div class="bc-fouls" onclick="window.modFouls('home', 1)">FALTAS: <span id="bc-fouls-home">0</span></div>
+                            <span class="btn-mini" onclick="window.modFouls('home', -1)">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CENTRO -->
+                <div class="bc-center">
+                    <div class="bc-vs">VS</div>
+                    <div class="bc-timer" id="bc-timer" onclick="window.toggleTimer()">10:00</div>
+                    <div class="bc-period" onclick="window.nextPeriod()">
+                        PERIODO <span id="bc-period">1</span>
+                    </div>
+                </div>
+
+                <!-- VISITA -->
+                <div class="bc-panel bc-panel-right">
+                    <div class="bc-info">
+                        <div class="bc-team-name" id="bc-name-away">VISITA</div>
+                        <div class="bc-score-row">
+                            <span class="btn-mini" onclick="window.modScore('away', -1)">-</span>
+                            <span class="bc-score" id="bc-score-away" onclick="window.modScore('away', 1)">0</span>
+                        </div>
+                        <div class="bc-fouls-row" style="flex-direction:row-reverse">
+                            <div class="bc-fouls" onclick="window.modFouls('away', 1)"> <span id="bc-fouls-away">0</span> :FALTAS</div>
+                            <span class="btn-mini" onclick="window.modFouls('away', -1)">-</span>
+                        </div>
+                    </div>
+                    <div class="bc-logo-box"><img src="" class="bc-logo-img" id="bc-img-away"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA ESTADIO (JUMBOTRON) -->
+    <div id="view-stadium" class="view-container">
+        
+        <div class="jumbotron">
+            <div class="jb-header">
+                <h1 class="jb-title">LIGA DE BÁSQUETBOL PIEDRAS NEGRAS</h1>
+                <div class="settings-cog" style="top:2vh; right:2vh; font-size:4vh;" onclick="toggleAdmin()">⚙️</div>
+            </div>
+
+            <div class="jb-body">
+                <!-- Local -->
+                <div class="jb-col">
+                    <div class="jb-team-card">
+                        <div class="jb-logo-area"><img src="" id="std-img-home"></div>
+                        <div class="jb-name" id="std-name-home">LOCAL</div>
+                        <div class="jb-score-box">
+                            <div class="jb-score" id="std-score-home" onclick="window.modScore('home', 1)">0</div>
+                            <div class="jb-minus" onclick="window.modScore('home', -1)">-</div>
+                        </div>
+                        <div class="jb-fouls-box" onclick="window.modFouls('home', 1)">
+                            FALTAS <span class="jb-fouls-val" id="std-fouls-home">0</span>
+                            <div class="jb-minus" onclick="window.modFouls('home', -1); event.stopPropagation();">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Centro -->
+                <div class="jb-col jb-center">
+                    <div class="jb-timer-frame" onclick="window.toggleTimer()">
+                        <div class="jb-timer" id="std-timer">10:00</div>
+                    </div>
+                    <div class="jb-period-frame" onclick="window.nextPeriod()">
+                        <div class="jb-period-lbl">PERIODO</div>
+                        <div class="jb-period-val" id="std-period">1</div>
+                    </div>
+                    <div class="jb-vs">VS</div>
+                </div>
+
+                <!-- Visita -->
+                <div class="jb-col">
+                    <div class="jb-team-card">
+                        <div class="jb-logo-area"><img src="" id="std-img-away"></div>
+                        <div class="jb-name" id="std-name-away">VISITA</div>
+                        <div class="jb-score-box">
+                            <div class="jb-score" id="std-score-away" onclick="window.modScore('away', 1)">0</div>
+                            <div class="jb-minus" onclick="window.modScore('away', -1)">-</div>
+                        </div>
+                        <div class="jb-fouls-box" onclick="window.modFouls('away', 1)">
+                            <span class="jb-fouls-val" id="std-fouls-away">0</span> FALTAS
+                            <div class="jb-minus" onclick="window.modFouls('away', -1); event.stopPropagation();">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="admin-modal" id="admin-panel">
+        <h2 style="text-align:center; color:#d4af37; font-family:'Teko'">CONFIGURACIÓN</h2>
+        
+        <!-- CAMBIO DE MODO -->
+        <button class="btn-switch" onclick="window.switchView()">🔄 CAMBIAR VISTA (Broadcast / Estadio)</button>
+        <hr style="border-color:#333; margin: 15px 0;">
+
+        <span class="admin-label">LOCAL</span>
+        <input class="admin-input" id="in-name-home" placeholder="Nombre">
+        <input class="admin-input" id="in-img-home" placeholder="URL Logo">
+        <span class="admin-label">VISITA</span>
+        <input class="admin-input" id="in-name-away" placeholder="Nombre">
+        <input class="admin-input" id="in-img-away" placeholder="URL Logo">
+        <span class="admin-label">CRONÓMETRO (MIN)</span>
+        <div style="display:flex; gap:10px; margin-bottom:10px">
+            <input type="number" class="admin-input" id="in-timer-min" value="10">
+            <button onclick="window.resetTimerAdmin()" style="width:80px; background:#333; color:white; border:1px solid #555; border-radius:5px;">RESET</button>
+        </div>
+        
+        <span class="admin-label">AJUSTE POSICIÓN (Broadcast)</span>
+        <div class="admin-slider-row">
+            <span>Zoom</span>
+            <input type="range" id="sl-scale" min="0.5" max="1.5" step="0.05" value="1" oninput="window.updateLayoutLocal()">
+        </div>
+        <div class="admin-slider-row">
+            <span>X</span>
+            <input type="range" id="sl-x" min="-600" max="600" step="10" value="0" oninput="window.updateLayoutLocal()">
+        </div>
+        <div class="admin-slider-row">
+            <span>Y</span>
+            <input type="range" id="sl-y" min="-500" max="500" step="10" value="0" oninput="window.updateLayoutLocal()">
+        </div>
+
+        <button class="btn-save" onclick="window.saveData()">GUARDAR DATOS</button>
+        <button class="btn-save" style="background:transparent; border:1px solid #555; color:#888;" onclick="toggleAdmin()">CERRAR</button>
+    </div>
+
+    <!-- LOGICA -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+        import { getDatabase, ref, onValue, update, set } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDQagtADdrKupaayQsZDT0UeMauKWuZpCY",
+            authDomain: "marcador-pro.firebaseapp.com",
+            databaseURL: "https://marcador-pro-default-rtdb.firebaseio.com",
+            projectId: "marcador-pro",
+            storageBucket: "marcador-pro.firebasestorage.app",
+            messagingSenderId: "654024488336",
+            appId: "1:654024488336:web:97947b162498acb08e6f15",
+            measurementId: "G-WY7DHK781Y"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const matchRef = ref(db, 'broadcast/match_v2');
+
+        let state = {
+            home: { s: 0, f: 0, name: "LOCAL", img: "" },
+            away: { s: 0, f: 0, name: "VISITA", img: "" },
+            period: 0,
+            timer: { m: 10, s: 0, running: false },
+            layout: { scale: 1, x: 0, y: 0 }
+        };
+        let timerInterval = null;
+        const pList = ['1', '2', '3', '4', 'OT', 'OT2'];
+
+        // --- SISTEMA DE VISTAS (LOCAL) ---
+        // Por defecto SIEMPRE arranca en Broadcast para que PRISM funcione sin clicks
+        let currentView = 'broadcast'; 
+
+        window.switchView = () => {
+            if(currentView === 'broadcast') {
+                currentView = 'stadium';
+                document.getElementById('view-broadcast').style.display = 'none';
+                document.getElementById('view-stadium').style.display = 'flex';
+            } else {
+                currentView = 'broadcast';
+                document.getElementById('view-stadium').style.display = 'none';
+                document.getElementById('view-broadcast').style.display = 'flex';
+            }
+            toggleAdmin(); // Cerrar admin al cambiar
+        };
+
+        onValue(matchRef, (snapshot) => {
+            const data = snapshot.val();
+            if(!data) set(matchRef, state);
+            else {
+                state = data;
+                document.getElementById('connection-status').style.background = "#00ff00";
+                render();
+                handleTimer();
+            }
+        });
+
+        function render() {
+            const txt = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+            const img = (id, val) => { const el = document.getElementById(id); if(el && val) el.src = val; };
+
+            // Render Broadcast
+            txt('bc-score-home', state.home.s); txt('bc-score-away', state.away.s);
+            txt('bc-fouls-home', state.home.f); txt('bc-fouls-away', state.away.f);
+            txt('bc-name-home', state.home.name); txt('bc-name-away', state.away.name);
+            txt('bc-period', pList[state.period] || '1');
+            img('bc-img-home', state.home.img); img('bc-img-away', state.away.img);
+            
+            let timeStr = `${state.timer.m.toString().padStart(2,'0')}:${state.timer.s.toString().padStart(2,'0')}`;
+            const bcTimer = document.getElementById('bc-timer');
+            bcTimer.innerText = timeStr;
+            bcTimer.style.color = state.timer.running ? "#00ff00" : "white";
+
+            // Render Layout Broadcast (Solo si no estamos editando)
+            if(document.activeElement.tagName !== 'INPUT') {
+                document.getElementById('broadcast-widget').style.transform = `translate(${state.layout.x}px, ${state.layout.y}px) scale(${state.layout.scale})`;
+                document.getElementById('sl-scale').value = state.layout.scale;
+                document.getElementById('sl-x').value = state.layout.x;
+                document.getElementById('sl-y').value = state.layout.y;
+            }
+
+            // Render Stadium
+            txt('std-score-home', state.home.s); txt('std-score-away', state.away.s);
+            txt('std-fouls-home', state.home.f); txt('std-fouls-away', state.away.f);
+            txt('std-name-home', state.home.name); txt('std-name-away', state.away.name);
+            txt('std-period', pList[state.period] || '1');
+            img('std-img-home', state.home.img); img('std-img-away', state.away.img);
+            
+            const stdTimer = document.getElementById('std-timer');
+            stdTimer.innerText = timeStr;
+            stdTimer.style.color = state.timer.running ? "#00ff00" : "#ff3333";
+        }
+
+        function handleTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            if (state.timer.running) {
+                timerInterval = setInterval(() => {
+                    if (state.timer.s === 0) {
+                        if (state.timer.m === 0) { update(ref(db, 'broadcast/match_v2/timer'), { running: false }); return; }
+                        state.timer.m--; state.timer.s = 59;
+                    } else { state.timer.s--; }
+                    update(ref(db, 'broadcast/match_v2/timer'), { m: state.timer.m, s: state.timer.s });
+                }, 1000);
+            }
+        }
+
+        window.toggleTimer = () => update(ref(db, 'broadcast/match_v2/timer'), { running: !state.timer.running });
+        window.resetTimerAdmin = () => {
+            const m = parseInt(document.getElementById('in-timer-min').value) || 10;
+            update(ref(db, 'broadcast/match_v2/timer'), { m: m, s: 0, running: false });
+        };
+        window.modScore = (t, v) => update(ref(db, `broadcast/match_v2/${t}`), { s: Math.max(0, state[t].s + v) });
+        window.modFouls = (t, v) => update(ref(db, `broadcast/match_v2/${t}`), { f: Math.min(5, Math.max(0, state[t].f + v)) });
+        window.nextPeriod = () => update(ref(db, 'broadcast/match_v2'), { period: (state.period + 1) % pList.length });
+        
+        window.toggleAdmin = () => {
+            const p = document.getElementById('admin-panel');
+            p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+            if(p.style.display === 'block') {
+                document.getElementById('in-name-home').value = state.home.name;
+                document.getElementById('in-name-away').value = state.away.name;
+                document.getElementById('in-img-home').value = state.home.img;
+                document.getElementById('in-img-away').value = state.away.img;
+            }
+        };
+
+        // ZOOM FIX: Reads all inputs to apply correct transform without resetting
+        window.updateLayoutLocal = () => {
+            const s = document.getElementById('sl-scale').value;
+            const x = document.getElementById('sl-x').value;
+            const y = document.getElementById('sl-y').value;
+            document.getElementById('broadcast-widget').style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        };
+
+        window.saveData = () => {
+            const updates = {};
+            updates['/layout/scale'] = document.getElementById('sl-scale').value;
+            updates['/layout/x'] = document.getElementById('sl-x').value;
+            updates['/layout/y'] = document.getElementById('sl-y').value;
+            const nh = document.getElementById('in-name-home').value; if(nh) updates['/home/name'] = nh.toUpperCase();
+            const na = document.getElementById('in-name-away').value; if(na) updates['/away/name'] = na.toUpperCase();
+            const ih = document.getElementById('in-img-home').value; if(ih) updates['/home/img'] = ih;
+            const ia = document.getElementById('in-img-away').value; if(ia) updates['/away/img'] = ia;
+            update(matchRef, updates);
+            document.getElementById('admin-panel').style.display = 'none';
+        };
+
+        document.querySelectorAll('.btn-mini, .jb-minus').forEach(b => b.addEventListener('click', e => e.stopPropagation()));
+    </script>
+</body>
+</html>
